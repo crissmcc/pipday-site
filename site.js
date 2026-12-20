@@ -3,7 +3,7 @@
 const valid=v=>v==='zh'||v==='en';
 let saved;try{saved=localStorage.getItem('pipday-language')}catch{}
 const browser=(navigator.languages||[navigator.language||'']).find(Boolean)||'';
-let lang=valid(params.get('lang'))?params.get('lang'):valid(saved)?saved:location.protocol==='file:'?'zh':/^zh(?:-|$)/i.test(browser)?'zh':'en';
+let lang=valid(params.get('lang'))?params.get('lang'):/\/en\/(?:index\.html)?$/.test(location.pathname)?'en':valid(saved)?saved:location.protocol==='file:'?'zh':/^zh(?:-|$)/i.test(browser)?'zh':'en';
 function render(){
  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
  document.querySelectorAll('[data-en][data-zh]').forEach(el=>{el.innerHTML=el.dataset[lang];if(el.tagName==="SMALL")el.lang=document.documentElement.lang});
@@ -12,6 +12,9 @@ function render(){
  const seo=lang==='zh'
   ? {title:'Pipday — 贴纸制作与自由拼贴手账 App',description:'将照片变成专属贴纸，自由创作拼贴手账，收藏生活中的小美好。适用于 iPhone。',locale:'zh_CN'}
   : {title:'Pipday — Stickers & Scrapbook',description:'Turn your photos into personal stickers, create unique scrapbooks, and rediscover the little moments you love. Available on iPhone.',locale:'en_US'};
+ const publicUrl=lang==='en'?'https://crissmcc.github.io/pipday-site/en/':'https://crissmcc.github.io/pipday-site/';
+ document.querySelector('link[rel="canonical"]').href=publicUrl;
+ document.querySelector('meta[property="og:url"]').content=publicUrl;
  document.title=seo.title;
  document.querySelector('meta[name="description"]').content=seo.description;
  for(const name of ['twitter:title'])document.querySelector(`meta[name="${name}"]`).content=seo.title;
