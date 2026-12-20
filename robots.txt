@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /pipday-site/
+
+Sitemap: https://crissmcc.github.io/pipday-site/sitemap.xml
