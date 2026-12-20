@@ -27,13 +27,60 @@ document.querySelector('.lang-switch').addEventListener('click',()=>{lang=lang==
 })();
 
 
-(()=>{const reduced=matchMedia('(prefers-reduced-motion: reduce)'), videos=[...document.querySelectorAll('.demo-video video')], ratios=new Map(), manual=new WeakSet();
-const sync=(v)=>{const b=v.parentElement.querySelector('button');b.textContent=v.paused?'▶':'Ⅱ';b.setAttribute('aria-label',(document.documentElement.lang==='zh-CN'?(v.paused?'播放':'暂停'):(v.paused?'Play ':'Pause '))+v.getAttribute('aria-label'));};
-function play(v){v.muted=true;v.play().catch(()=>sync(v));}
-function update(){if(reduced.matches||document.hidden){videos.forEach(v=>v.pause());return;}const chosen=videos.filter(v=>!manual.has(v)&&(ratios.get(v)||0)>=.4).sort((a,b)=>(ratios.get(b)||0)-(ratios.get(a)||0))[0];videos.forEach(v=>{if(v===chosen){if(v.paused)play(v)}else v.pause()});}
-videos.forEach(v=>{v.addEventListener('play',()=>sync(v));v.addEventListener('pause',()=>sync(v));v.parentElement.querySelector('button').addEventListener('click',()=>{if(v.paused){manual.delete(v);videos.filter(w=>w!==v).forEach(w=>w.pause());play(v)}else{manual.add(v);v.pause()}});sync(v)});
-if('IntersectionObserver' in window){const obs=new IntersectionObserver(es=>{es.forEach(e=>ratios.set(e.target,e.intersectionRatio));update()},{threshold:[0,.4,.6,.8,1]});videos.forEach(v=>obs.observe(v));}
-document.addEventListener('visibilitychange',update);reduced.addEventListener?.('change',update);
+(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const videos=[...document.querySelectorAll('.demo-video video')];
+ const hero=videos[0], ratios=new Map(), nearby=new Set();
+ const loaded=new WeakSet(), manualPaused=new WeakSet(), manualPlaying=new WeakSet(), pending=new WeakSet();
+ let staticReady=false;
+ const sync=v=>{const b=v.parentElement.querySelector('button');b.textContent=v.paused?'▶':'Ⅱ';b.setAttribute('aria-label',(document.documentElement.lang==='zh-CN'?(v.paused?'播放':'暂停'):(v.paused?'Play ':'Pause '))+v.getAttribute('aria-label'));};
+ function load(v,retry=false){
+  if(v.dataset.poster&&!v.poster)v.poster=v.dataset.poster;
+  if(loaded.has(v)){if(retry&&v.error)v.load();return;}
+  const source=v.querySelector('source');source.src=source.dataset.src;
+  loaded.add(v);v.load();
+ }
+ function buffered(v){
+  if(v.readyState>=4)return true;
+  if(v.readyState<3)return false;
+  for(let i=0;i<v.buffered.length;i++)if(v.buffered.start(i)<=v.currentTime&&v.buffered.end(i)-v.currentTime>=Math.min(2,Number.isFinite(v.duration)?v.duration-v.currentTime:2))return true;
+  return false;
+ }
+ function play(v,manual=false){
+  if(pending.has(v))return;
+  load(v,manual);v.muted=true;pending.add(v);
+  v.play().then(()=>pending.delete(v)).catch(()=>{pending.delete(v);if(!manual)manualPaused.add(v);sync(v)});
+ }
+ function update(){
+  if(document.hidden){videos.forEach(v=>v.pause());return;}
+  const manualChoice=videos.find(v=>manualPlaying.has(v)&&ratios.get(v)!==0);
+  const chosen=manualChoice||videos.filter(v=>!manualPaused.has(v)&&(ratios.get(v)||0)>=.4).sort((a,b)=>(ratios.get(b)||0)-(ratios.get(a)||0))[0];
+  videos.forEach(v=>{
+   if(v!==chosen){v.pause();manualPlaying.delete(v);return;}
+   if(reduced.matches){if(!manualPlaying.has(v))v.pause();return;}
+   if(!staticReady||manualPlaying.has(v))return;
+   load(v);if(v.paused&&buffered(v))play(v);
+  });
+ }
+ videos.forEach(v=>{
+  v.addEventListener('play',()=>sync(v));v.addEventListener('pause',()=>sync(v));
+  for(const event of ['canplay','progress'])v.addEventListener(event,update);
+  v.addEventListener('error',()=>sync(v));
+  v.parentElement.querySelector('button').addEventListener('click',()=>{
+   if(v.paused){manualPaused.delete(v);manualPlaying.add(v);videos.filter(w=>w!==v).forEach(w=>{w.pause();manualPlaying.delete(w)});play(v,true)}
+   else{manualPaused.add(v);manualPlaying.delete(v);v.pause()}
+  });
+  sync(v);
+ });
+ if('IntersectionObserver' in window){
+  const visibility=new IntersectionObserver(entries=>{entries.forEach(e=>ratios.set(e.target,e.intersectionRatio));update()},{threshold:[0,.4,.6,.8,1]});
+  videos.forEach(v=>visibility.observe(v));
+  const approaching=new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){nearby.add(e.target);if(staticReady&&!reduced.matches)load(e.target);else if(e.target.dataset.poster)e.target.poster=e.target.dataset.poster;approaching.unobserve(e.target)}},{rootMargin:'200px 0px'});
+  videos.filter(v=>v!==hero).forEach(v=>approaching.observe(v));
+ }
+ function startAfterStatic(){staticReady=true;if(!reduced.matches)nearby.forEach(v=>load(v));update()}
+ if(document.readyState==='complete')startAfterStatic();else window.addEventListener('load',startAfterStatic,{once:true});
+ document.addEventListener('visibilitychange',update);reduced.addEventListener?.('change',()=>{if(!reduced.matches&&staticReady)nearby.forEach(v=>load(v));update()});
 })();
 
 
