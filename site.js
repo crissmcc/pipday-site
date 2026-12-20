@@ -37,7 +37,7 @@ document.querySelector('.lang-switch').addEventListener('click',()=>{lang=lang==
  function load(v,retry=false){
   if(v.dataset.poster&&!v.poster)v.poster=v.dataset.poster;
   if(loaded.has(v)){if(retry&&v.error)v.load();return;}
-  const source=v.querySelector('source');source.src=source.dataset.src;
+  const source=v.querySelector('source');v.preload='auto';source.src=source.dataset.src;
   loaded.add(v);v.load();
  }
  function buffered(v){
