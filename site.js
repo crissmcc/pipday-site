@@ -9,8 +9,14 @@ function render(){
  document.querySelectorAll('[data-en][data-zh]').forEach(el=>{el.innerHTML=el.dataset[lang];if(el.tagName==="SMALL")el.lang=document.documentElement.lang});
  ['alt','aria-label','title'].forEach(attr=>document.querySelectorAll('[data-'+attr+'-'+lang+']').forEach(el=>el.setAttribute(attr,el.getAttribute('data-'+attr+'-'+lang))));
  const button=document.querySelector('.lang-switch');button.textContent=lang==='zh'?'EN':'中文';button.setAttribute('aria-label',lang==='zh'?'Switch to English':'切换为中文');button.title=button.getAttribute('aria-label');
- document.title=lang==='zh'?'Pipday — 日常生活里的小小创作空间':'Pipday — A little creative space for everyday life';
- document.querySelector('meta[name="description"]').content=lang==='zh'?'把照片变成贴纸，自由拼贴属于自己的手账，重新发现生活中的小美好。':'Turn your photos into stickers, create your own scrapbooks, and rediscover the little moments you love.';
+ const seo=lang==='zh'
+  ? {title:'Pipday — 贴纸制作与自由拼贴手账 App',description:'将照片变成专属贴纸，自由创作拼贴手账，收藏生活中的小美好。适用于 iPhone。',locale:'zh_CN'}
+  : {title:'Pipday — Stickers & Scrapbook',description:'Turn your photos into personal stickers, create unique scrapbooks, and rediscover the little moments you love. Available on iPhone.',locale:'en_US'};
+ document.title=seo.title;
+ document.querySelector('meta[name="description"]').content=seo.description;
+ for(const name of ['twitter:title'])document.querySelector(`meta[name="${name}"]`).content=seo.title;
+ for(const name of ['twitter:description'])document.querySelector(`meta[name="${name}"]`).content=seo.description;
+ for(const [property,content] of [['og:title',seo.title],['og:description',seo.description],['og:locale',seo.locale]])document.querySelector(`meta[property="${property}"]`).content=content;
  document.querySelectorAll('.demo-video video').forEach(v=>{const b=v.parentElement.querySelector('button');b.setAttribute('aria-label',(lang==='zh'?(v.paused?'播放':'暂停'):(v.paused?'Play ':'Pause '))+v.getAttribute('aria-label'))});
 }
 render();
